@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Movement
 {
-    public sealed class Player : MonoBehaviour
+    public sealed class Player : GravityBody2D
     {
         #region Inspector Fields
 
@@ -16,7 +16,7 @@ namespace Movement
         #region Fields
 
         private Vector2 _velocity;
-        private Vector2 _jumpVelocity;
+        private float _jumpSpeed;
 
         private int _moveDirection;
 
@@ -28,28 +28,40 @@ namespace Movement
 
         private void OnValidate()
         {
-            UpdateJumpVelocity();
+            UpdateJumpSpeed();
         }
         private void Awake()
         {
-            UpdateJumpVelocity();
+            UpdateJumpSpeed();
+
+            _velocity = 10f * Vector2.zero;
         }
         private void Update()
         {
-            UpdateJumpVelocity();
+            UpdateJumpSpeed();
+            UpdateAngle();
         }
 
-        private void UpdateJumpVelocity()
+        private void UpdateJumpSpeed()
         {
             if (_previousGravity == Physics2D.gravity) return;
 
-            UpdateJumpVelocity_Internal();
+            UpdateJumpSpeed_Internal();
 
             _previousGravity = Physics2D.gravity;
         }
-        private void UpdateJumpVelocity_Internal()
+        private void UpdateJumpSpeed_Internal()
         {
-            _jumpVelocity = -Mathf.Sqrt(2f * m_jumpHeight / Physics2D.gravity.magnitude) * Physics2D.gravity;
+            _jumpSpeed = Physics2D.gravity != Vector2.zero 
+                ? Mathf.Sqrt(2f * Physics2D.gravity.magnitude * m_jumpHeight)
+                : 0f;
+        }
+
+        private void UpdateAngle() 
+        {
+            Vector2 right = Right;
+            float angle = Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg;
+            transform.eulerAngles = new(transform.eulerAngles.x, transform.eulerAngles.y, angle);
         }
 
         private void OnEnable()
@@ -71,9 +83,9 @@ namespace Movement
         {
             float dt = Time.fixedDeltaTime;
 
-            _velocity.x = _moveDirection * m_moveSpeed;
+            _velocity = _moveDirection * m_moveSpeed * Right + Vector2.Dot(_velocity, Up) * Up;
 
-            _velocity += Physics2D.gravity * dt;
+            _velocity += Gravity * dt;
 
             m_controller.Move(ref _velocity, dt);
         }
@@ -86,12 +98,9 @@ namespace Movement
         }
         private void OnJump()
         {
-            if (!m_controller) return;
+            if (!m_controller || !m_controller.ContactInfo.IsGrounded) return;
 
-            var vj = Vector2.Dot(_velocity, _jumpVelocity) / _jumpVelocity.sqrMagnitude * _jumpVelocity;
-            var vjp = _velocity - vj;
-
-            _velocity = _jumpVelocity + vjp;
+            _velocity = _jumpSpeed * Up + Vector2.Dot(_velocity, Right) * Right;
         }
     }
 }

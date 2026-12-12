@@ -1,10 +1,9 @@
-using UnityEditor;
 using UnityEngine;
 
 namespace Movement
 {
     [RequireComponent(typeof(CustomCollider2D))]
-    public sealed class Controller2D : MonoBehaviour
+    public sealed class Controller2D : GravityBody2D
     {
         #region Inspector Fields
 
@@ -127,10 +126,10 @@ namespace Movement
         {
             _contactInfo.Reset();
 
-            _contactInfo.IsGrounded = IsContacted(Vector2.down);
-            _contactInfo.IsCeilinged = IsContacted(Vector2.up);
-            _contactInfo.IsWalledLeft = IsContacted(Vector2.left);
-            _contactInfo.IsWalledRight = IsContacted(Vector2.right);
+            _contactInfo.IsGrounded = IsContacted(Down);
+            _contactInfo.IsCeilinged = IsContacted(Up);
+            _contactInfo.IsWalledLeft = IsContacted(Left);
+            _contactInfo.IsWalledRight = IsContacted(Right);
         }
         private bool IsContacted(Vector2 direction)
         {
